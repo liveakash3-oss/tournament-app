@@ -36,6 +36,16 @@ jobs:
           PROJECT_DIR=$(dirname "$(find project_src -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)")
           echo "Found project in: $PROJECT_DIR"
           cd "$PROJECT_DIR"
+          python3 - << 'EOF'
+          import glob, re
+          for p in glob.glob("**/build.gradle*", recursive=True):
+              with open(p, "r") as f:
+                  text = f.read()
+              new_text = re.sub(r"^(?!.*debug).*\bsigningConfig\b(?!s).*$", "// removed signingConfig", text, flags=re.M)
+              if new_text != text:
+                  with open(p, "w") as f:
+                      f.write(new_text)
+          EOF
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleRelease --no-daemon
